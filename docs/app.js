@@ -197,7 +197,7 @@
       function getEventsByYear(hebYear) {
         var startDay = new Hebcal.HDate(1,7,hebYear);
         var endDay = new Hebcal.HDate(startDay).setFullYear(startDay.year+1);
-        return gapi.client.calendar.events.list({
+        var params = {
           'calendarId': getSelectedValue(calendar_select),
           'timeMin': (startDay.greg()).toISOString(),
           'timeMax': (endDay.greg()).toISOString(),
@@ -205,7 +205,20 @@
           'singleEvents': true,
           'maxResults': 100,
           'orderBy': 'startTime'
-        })
+        };
+        // A page can be short or empty while more events exist; follow nextPageToken.
+        var items = [];
+        function nextPage(pageToken) {
+          var request = pageToken ? Object.assign({}, params, {'pageToken': pageToken}) : params;
+          return gapi.client.calendar.events.list(request).then(function(response) {
+            items = items.concat(response.result.items || []);
+            if (response.result.nextPageToken) {
+              return nextPage(response.result.nextPageToken);
+            }
+            return {result: {items: items}};
+          });
+        }
+        return nextPage();
       }
 
       function countEventsFromYear(selector,paragraph) {
