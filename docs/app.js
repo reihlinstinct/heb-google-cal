@@ -281,7 +281,8 @@
           if (events.length > 0) {
             for (i = 0; i < events.length; i++) {
               var event = events[i];
-              var desc = event.description.includes(descSuffix) ? event.description : event.description.concat("\n\n",descSuffix)
+              var existing = event.description || "";
+              var desc = existing.includes(descSuffix) ? existing : existing.concat("\n\n",descSuffix)
               batch.add(gapi.client.calendar.events.insert({
                 'calendarId': opt.calendarId,
                 'resource': {
