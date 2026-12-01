@@ -72,3 +72,15 @@ test('basic event selection helpers preserve behavior', () => {
   assert.equal(context.getStartOfEvent({dateTime: 'synthetic-date-time'}), 'synthetic-date-time');
   assert.equal(context.getSelectedValue({options: [{value: 'mock'}], selectedIndex: 0}), 'mock');
 });
+test('duplicating an event that has no description does not throw and still inserts', async () => {
+  const {context, calls} = fixture();
+  context.Hebcal.HDate = class {constructor() {this.year = 5787;} setFullYear() {return this;} greg() {return new Date('2027-01-01T00:00:00Z');}};
+  context.gapi.client.newBatch = () => ({add: () => {}, then: f => f()});
+  context.gapi.client.calendar.events.list = () => Promise.resolve({result: {items: [
+    {id: 'a', summary: 'synthetic', start: {date: '2026-03-01'}, end: {date: '2026-03-02'}}]}});
+  context.toYear_select = context.document.getElementById('toYear_select');
+  context.toYear_select.onchange = () => {};
+  await new Promise(resolve => { context.duplicateHebrewEvents(); setTimeout(resolve, 20); });
+  assert.equal(calls.inserts.length, 1);
+  assert.ok(calls.inserts[0].resource.description.includes('Hebrew Birthdays'));
+});
