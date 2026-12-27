@@ -84,3 +84,18 @@ test('duplicating an event that has no description does not throw and still inse
   assert.equal(calls.inserts.length, 1);
   assert.ok(calls.inserts[0].resource.description.includes('Hebrew Birthdays'));
 });
+test('events for a year are read across every result page', async () => {
+  const {context, calls} = fixture();
+  context.Hebcal.HDate = class {constructor() {this.year = 5787;} setFullYear() {return this;} greg() {return new Date('2027-01-01T00:00:00Z');}};
+  const requests = [];
+  context.gapi.client.calendar.events.list = params => {
+    requests.push(params);
+    return Promise.resolve(params.pageToken
+      ? {result: {items: [{id: 'c'}]}}
+      : {result: {items: [{id: 'a'}, {id: 'b'}], nextPageToken: 'synthetic-token'}});
+  };
+  const response = await context.getEventsByYear(5787);
+  assert.equal(Array.from(response.result.items, x => x.id).join(','), 'a,b,c');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].pageToken, 'synthetic-token');
+});
